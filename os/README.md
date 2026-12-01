@@ -96,20 +96,30 @@ artifact with its SHA-256.
 ## First-boot hardware checklist
 
 These are the things an emulator cannot prove. Please record each result.
+Results so far are from a Raspberry Pi 3 B+ on 2026-11-26 (image built from
+f4456a3); a second pass on the image from 7bc4506 is pending.
 
-- [ ] The HoldFast menu appears on HDMI within about 30 seconds.
-- [ ] The USB keyboard works in the menu (on a Pi 4, try both blue and black
+- [x] The HoldFast menu appears on HDMI within about 30 seconds.
+- [x] The USB keyboard works in the menu (on a Pi 4, try both blue and black
       USB ports).
-- [ ] Menu option 4 (self-test) reports all checks passed.
+- [x] Menu option 5 (self-test) reports all checks passed (38 checks).
 - [ ] Option 1 shows "No active network interfaces", with an Ethernet cable
-      plugged into a live router.
+      plugged into a live router. (Shown with no cable; not yet with one.)
 - [ ] A phone's Wi-Fi and Bluetooth scans show no new device near the Pi.
-- [ ] The ceremony completes, and option 2 reproduces the same fingerprint.
+- [ ] The ceremony completes, and option 3 (recovery drill) reproduces the
+      same fingerprint. (Ceremony completed; drill not yet run.)
 - [ ] Pull the card after the menu appears: the device keeps working.
 - [ ] A phone camera reads a QR code from the screen and the text matches.
+      (Codes draw cleanly on HDMI; not yet scanned.)
 - [ ] The kit saves to a real USB stick and the files open on another machine.
-- [ ] After power-off, the card's contents are unchanged (same SHA-256 when
+      (First stick was an installer and was rightly refused.)
+- [x] After power-off, the card's contents are unchanged (same SHA-256 when
       read back on another machine).
+
+Found on the first pass and fixed in 7bc4506: dice typed one per line were
+judged one line at a time, patterned "dice" such as 654321... were accepted,
+the console font drew dashes, ellipses and check marks as boxes, and the USB
+error did not say what was on the stick.
 
 ## Layout
 
@@ -124,9 +134,11 @@ os/test/qemu-boot.py                serial-console boot test
 
 ## Not done yet
 
-- QR codes have been decoded by software but not yet scanned off a real
-  screen with a phone, and USB export has only run against an emulated stick.
-- Byte-for-byte reproducibility of the image has not been verified.
+- QR codes draw on a real HDMI screen but have not yet been scanned with a
+  phone, and USB export has only succeeded against an emulated stick.
+- Image builds are **not** yet reproducible: the same commit (92fcd17) built
+  on GitHub Actions and on another machine gave different raw image hashes.
+  Compare raw `.img` hashes only; `.xz` output differs between machines.
 - A kernel without loadable-module support at all, and a build for a board
   with no radio chip (Pi 2B), are planned hardening steps.
 - Node.js is the official prebuilt binary, not compiled from source.

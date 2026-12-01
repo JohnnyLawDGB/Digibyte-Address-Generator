@@ -28,7 +28,8 @@ seed as fellow proof-of-work chains.
       boots, keyboard, self-test, ceremony, QR display and an unchanged card
       all passed. Fixed from that run: dice entry adds up across lines,
       patterned dice are refused, plain characters on the HDMI console, and a
-      clear message for a stick that is not FAT32 or exFAT.
+      clear message for a stick that is not FAT32 or exFAT. Second pass on
+      the image from 7bc4506 is next.
 - [x] On-screen warning before seed words are shown or typed: use a plain
       monitor, not a network-connected smart TV, and a wired keyboard.
 - [x] Watch-only kit export from the device: USB stick (written, then
@@ -37,8 +38,13 @@ seed as fellow proof-of-work chains.
       USB stick.
 - [x] One image for Pi 3 B/B+, Pi 4 B and Pi 400 builds from pinned sources; kernel checked to have no
       network stack or drivers and the console drivers built in.
-- [ ] Verified reproducible image builds and signed releases.
+- [ ] Verified reproducible image builds and signed releases. Not yet
+      reproducible: 92fcd17 gave different raw image hashes on GitHub Actions
+      and on another machine. Likely causes to check first: build timestamps,
+      the FAT volume serial, and file order in the packed root filesystem.
 - [ ] Cross-restore test between a Vault seed and HoldFast Wallet.
+- [ ] Import a watch-only kit into a live DigiByte Core node with the
+      commands in the README.
 
 ## After the first release
 
