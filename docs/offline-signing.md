@@ -3,6 +3,10 @@
 Status: proposal, no code yet. Nothing here changes how addresses are made
 today.
 
+Decided (Dec 18): the Vault is **stateless**. It retains nothing between
+sessions; the words are entered again every time it signs. See
+[Stateless by design](#stateless-by-design).
+
 ## The problem
 
 The Vault makes addresses whose keys have never been near a network. That
@@ -47,13 +51,50 @@ that crosses the gap is data that is public once broadcast anyway.
    the amount, the fee as an absolute amount and as a rate, the change
    amount marked as change, and locktime or RBF if set.
 5. **Confirm on the Pi.** A physical button press, not a timeout.
-6. **Sign.** Keys are derived from the seed in RAM for this signing only.
-   Whether the seed is re-entered each time (stateless, like the ceremony
-   today) or kept encrypted on the device is an open question below.
+6. **Sign.** The owner enters the words (and passphrase, if one is used).
+   Keys are derived in RAM for this signing only, and everything is gone at
+   power-off. See [Stateless by design](#stateless-by-design).
 7. **Output** the finalized raw transaction (smaller than a signed PSBT), or
    the signed PSBT if the coordinator wants to finalize it.
 8. **Broadcast** from the online side, after it checks the signed tx spends
    the same inputs and pays the same outputs it asked for.
+
+## Stateless by design
+
+The Vault keeps no seed, no PIN, no wallet file and no settings between
+sessions. Each signing session is one-time:
+
+1. Boot from a read-only image.
+2. Enter the 24 words, plus the passphrase if the seed uses one.
+3. The Vault derives the master fingerprint and refuses to go on unless it
+   matches the fingerprint in the PSBT.
+4. Check, confirm, sign, output (steps 3 to 7 above).
+5. Power off. RAM is the only place the seed ever lived.
+
+What this buys: there is nothing on the device or its card to steal, copy or
+brute-force, and a lost or seized Vault gives away nothing. It also matches
+the cold-prep ceremony today, which never writes a secret to disk.
+
+What it costs, and how to soften it:
+
+- **Typing 24 words every spend** is slow and puts the words on screen each
+  time. Sign in a private place, clear the screen as soon as the words are
+  checked, and batch spends where possible. A SeedQR scan (the SeedSigner
+  approach) makes entry fast if the Vault gets a camera, but that QR is then
+  a full backup of the seed and must be guarded like the words.
+- **Typos.** The BIP39 checksum catches most mistyped words. A mistyped
+  passphrase does not: it silently gives a different, valid wallet. The
+  fingerprint check in step 3 is what catches it, so it is not optional.
+- **Dice and passphrase.** Dice are only for making a seed; signing needs no
+  dice. The passphrase is never stored, so it is typed with the words every
+  time, hidden, and never shown back.
+- **Nothing persists on the SD card.** The boot card is mounted read-only. If
+  microSD is used to move transactions, that card carries only the unsigned
+  PSBT in and the signed transaction out. No logs, no swap, no history; any
+  scratch files live in RAM (tmpfs).
+- **No saved preferences.** Anything the Vault would otherwise remember, such
+  as a trusted address book or fee limits, either comes in with each session
+  or is left out.
 
 ## Getting data in and out
 
@@ -102,9 +143,10 @@ most moving parts.
 The online side is assumed hostile. The things it might try, and what the
 Vault does about each:
 
-- **Swapped destination.** The full address is shown on the Pi. Optional
-  extra: a small address book of trusted destinations stored on the Vault,
-  shown as a name when matched.
+- **Swapped destination.** The full address is shown on the Pi. Since the
+  Vault is stateless it cannot keep an address book; checking the address
+  against a second, independent source (the recipient, a printed copy) is
+  on the owner.
 - **Fake change output.** Only label an output as change if the Vault itself
   derives that exact script from this seed, using the path in the PSBT, on
   this account's internal chain (`/1/*`), within a sane index range (for
@@ -141,7 +183,9 @@ No homemade crypto, same rule as the rest of the repo.
   decoder is the Vault's main attack surface in the QR path, so keep it
   current and sandboxed.
 - **BC-UR:** a Blockchain Commons reference implementation, not a rewrite.
-- **Monero:** the official `monero-wallet-cli` in offline mode.
+- **Monero:** the official `monero-wallet-cli` in offline mode. Stateless
+  means its wallet file is rebuilt from the seed each session, in RAM only,
+  and the view-only wallet's outputs are imported again every time.
 - Add PSBT signing test vectors (BIP174 and BIP371) to the self-test that
   already runs before every key is made.
 
@@ -155,15 +199,12 @@ No homemade crypto, same rule as the rest of the repo.
 ## Open questions for Mark
 
 1. Camera, microSD, or both in the first version?
-2. Stateless (re-enter the 24 words or scan a SeedQR every time) or keep the
-   seed on the Vault encrypted with a PIN? Stateless matches today's ceremony
-   and leaves nothing on the card to steal.
-3. Which coordinator first: DigiByte Core, HoldFast Mobile watch-only, or
+2. Which coordinator first: DigiByte Core, HoldFast Mobile watch-only, or
    both?
-4. BIP340 nonces: deterministic (checkable by re-signing) or with `aux_rand`
+3. BIP340 nonces: deterministic (checkable by re-signing) or with `aux_rand`
    (BIP340's recommendation)?
-5. Should the Vault keep a trusted address book, and how is it loaded safely?
-6. Where does the multisig tier fit: same PSBT flow with the Vault as one
+4. Words only, or also SeedQR scanning if the Vault gets a camera?
+5. Where does the multisig tier fit: same PSBT flow with the Vault as one
    cosigner, or later?
-7. What screen and buttons does the Pi build have, and is the screen readable
+6. What screen and buttons does the Pi build have, and is the screen readable
    enough to check a full address?
